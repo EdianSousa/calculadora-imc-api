@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMC Bem-Estar — Acompanhamento Semanal</title>
+  <style>
+    :root {
+      --primaria: #0f766e;
+      --primaria-escura: #115e59;
+      --clara: #f0fdfa;
+      --fundo: #f4f7f6;
+      --texto: #1e293b;
+      --borda: #cbd5e1;
+      --verde: #16a34a;
+      --amarelo: #d97706;
+      --vermelho: #dc2626;
+      --azul: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--fundo); color: var(--texto); min-height: 100vh; }
+
+    header {
+      background: linear-gradient(135deg, var(--primaria-escura), var(--primaria));
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    header h1 { font-size: 1.35rem; }
+    header p { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
+
+    .nav-botoes { display: flex; gap: 10px; }
+    .nav-btn {
+      border: 2px solid rgba(255,255,255,0.4);
+      background: transparent;
+      color: white;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-btn.active, .nav-btn:hover {
+      background: white;
+      color: var(--primaria-escura);
+      border-color: white;
+    }
+
+    .container { max-width: 1050px; margin: 26px auto; padding: 0 18px; }
+    .secao { display: none; }
+    .secao.ativa { display: block; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card h2 { color: var(--primaria-escura); font-size: 1.15rem; margin-bottom: 14px; }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--borda);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    input:focus { outline: none; border-color: var(--primaria); }
+
+    .btn {
+      background: var(--primaria);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn:hover { background: var(--primaria-escura); }
+    .btn-secundario { background: #64748b; }
+    .btn-editar { background: var(--amarelo); padding: 6px 11px; font-size: 0.82rem; }
+    .btn-excluir { background: var(--vermelho); padding: 6px 11px; font-size: 0.82rem; }
+
+    .resultado-box {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--clara);
+      border-left: 5px solid var(--primaria);
+      border-radius: 8px;
+      display: none;
+    }
+
+    .resumo-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .mini-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .mini-card span { font-size: 0.8rem; color: #64748b; display: block; }
+    .mini-card strong { font-size: 1.3rem; color: var(--primaria-escura); margin-top: 4px; display: block; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; color: #334155; font-weight: 700; }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-normal { background: #dcfce7; color: #166534; }
+    .badge-alerta { background: #fef3c7; color: #92400e; }
+    .badge-alto { background: #fee2e2; color: #991b1b; }
+
+    .alerta {
+      padding: 11px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alerta-erro { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alerta-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+    .tabs-auth { display: flex; gap: 10px; margin-bottom: 16px; }
+    .tab-auth-btn {
+      padding: 8px 14px;
+      border: 1px solid var(--borda);
+      background: #f8fafc;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-auth-btn.ativo { background: var(--primaria); color: white; border-color: var(--primaria); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>⚖️ IMC Bem-Estar — Acompanhamento Semanal</h1>
+      <p>Cálculo inteligente de IMC e evolução semanal persistente</p>
+    </div>
+    <div class="nav-botoes">
+      <button class="nav-btn active" id="btnTelaCliente" onclick="alternarTela('cliente')">📊 Resultados da Cliente</button>
+      <button class="nav-btn" id="btnTelaPainel" onclick="alternarTela('painel')">🔐 Registrar Acompanhamento</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- ==================== TELA 1: CLIENTE VER RESULTADOS ==================== -->
+    <section id="telaCliente" class="secao ativa">
+
+      <div class="card">
+        <h2>📋 Consultar Meu Acompanhamento Semanal</h2>
+        <p style="font-size:0.9rem; color:#475569; margin-bottom:14px;">
+          Digite seu <strong>Código de Cliente</strong> (ex: <code>CLI-2679</code>) ou seu <strong>e-mail</strong> para acompanhar sua evolução:
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="inputBuscaCliente" placeholder="Ex: CLI-2679 ou ana@cliente.com" style="max-width:340px;" />
+          <button class="btn" onclick="consultarResultadosCliente()">Ver Meus Resultados</button>
+        </div>
+
+        <div id="alertaConsulta" class="alerta alerta-erro" style="margin-top:12px;"></div>
+
+        <div id="areaResultadosCliente" style="display:none; margin-top:18px;">
+          <h3 id="tituloClienteConsultado" style="color:var(--primaria-escura);"></h3>
+          <div class="resumo-cards" id="resumoCardsCliente"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Semana</th>
+                  <th>Peso (kg)</th>
+                  <th>Evolução</th>
+                  <th>Altura (m)</th>
+                  <th>IMC</th>
+                  <th>Classificação</th>
+                  <th>Observação</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaClienteBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🧮 Calculadora Rápida de IMC (Simulação)</h2>
+        <div class="grid-form">
+          <div>
+            <label>Peso (kg)</label>
+            <input type="number" step="0.1" id="rapidoPeso" placeholder="Ex: 68.5" />
+          </div>
+          <div>
+            <label>Altura (m)</label>
+            <input type="number" step="0.01" id="rapidoAltura" placeholder="Ex: 1.65" />
+          </div>
+        </div>
+        <button class="btn" onclick="calcularRapido()">Calcular IMC Agora</button>
+        <div id="boxResultadoRapido" class="resultado-box"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TELA 2: LOGIN E CRUD SEMANAL ==================== -->
+    <section id="telaPainel" class="secao">
+
+      <div id="alertaPainel" class="alerta"></div>
+
+      <!-- Bloco Login / Cadastro -->
+      <div id="boxAutenticacao" class="card" style="max-width:480px; margin:0 auto;">
+        <div class="tabs-auth">
+          <button class="tab-auth-btn ativo" id="tabLogin" onclick="mudarAbaAuth('login')">Entrar (Login)</button>
+          <button class="tab-auth-btn" id="tabCadastro" onclick="mudarAbaAuth('cadastro')">Criar Conta</button>
+        </div>
+
+        <div id="formLogin">
+          <h2>🔐 Acessar Minha Área</h2>
+          <div style="margin-bottom:12px;">
+            <label>E-mail</label>
+            <input type="email" id="loginEmail" value="ana@cliente.com" />
+          </div>
+          <div style="margin-bottom:16px;">
+            <label>Senha</label>
+            <input type="password" id="loginSenha" value="123456" />
+          </div>
+          <button class="btn" style="width:100%;" onclick="fazerLogin()">Entrar</button>
+        </div>
+
+        <div id="formCadastro" style="display:none;">
+          <h2>✨ Criar Nova Conta</h2>
+          <div style="margin-bottom:12px;">
+            <label>Nome Completo</label>
+            <input type="text" id="cadNome" placeholder="Ex: Mariana Silva" />
+          </div>
+          <div style="margin-bottom:12px;">
+            <label>E-mail</label>
+            <input type="email" id="cadEmail" placeholder="Ex: mariana@email.com" />
+          </div>
+          <div style="margin-bottom:16px;">
+            <label>Senha</label>
+            <input type="password" id="cadSenha" placeholder="Crie uma senha" />
+          </div>
+          <button class="btn" style="width:100%;" onclick="fazerCadastro()">Cadastrar Conta</button>
+        </div>
+      </div>
+
+      <!-- Bloco Logado: CRUD de Acompanhamentos -->
+      <div id="boxLogado" style="display:none;">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--clara);">
+          <div>
+            <h2 id="boasVindasUsuario" style="margin-bottom:4px;"></h2>
+            <p style="font-size:0.9rem;">Seu código para consulta rápida na vitrine: <strong id="codigoUsuarioBadge" style="background:white; padding:3px 8px; border-radius:6px; border:1px solid var(--primaria);"></strong></p>
+          </div>
+          <button class="btn btn-secundario" onclick="sair()">Sair</button>
+        </div>
+
+        <div class="card">
+          <h2 id="tituloFormCrud">➕ Registrar Novo Acompanhamento Semanal</h2>
+          <input type="hidden" id="editId" />
+          <div class="grid-form">
+            <div>
+              <label>Semana</label>
+              <input type="text" id="crudSemana" placeholder="Ex: Semana 4" />
+            </div>
+            <div>
+              <label>Peso (kg)</label>
+              <input type="number" step="0.1" id="crudPeso" placeholder="Ex: 69.2" />
+            </div>
+            <div>
+              <label>Altura (m)</label>
+              <input type="number" step="0.01" id="crudAltura" placeholder="Ex: 1.65" />
+            </div>
+            <div>
+              <label>Observação</label>
+              <input type="text" id="crudObs" placeholder="Ex: Treino 4x e boa hidratação" />
+            </div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" onclick="salvarAcompanhamento()">Salvar Registro</button>
+            <button class="btn btn-secundario" id="btnCancelarEdicao" style="display:none;" onclick="limparFormCrud()">Cancelar Edição</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📅 Histórico Semanal Cadastrado</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Semana</th>
+                  <th>Peso (kg)</th>
+                  <th>Evolução</th>
+                  <th>IMC</th>
+                  <th>Classificação</th>
+                  <th>Observação</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCrudBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    let tokenAtual = localStorage.getItem('imc_token') || '';
+    let usuarioAtual = JSON.parse(localStorage.getItem('imc_usuario') || 'null');
+
+    function alternarTela(tela) {
+      document.getElementById('telaCliente').classList.toggle('ativa', tela === 'cliente');
+      document.getElementById('telaPainel').classList.toggle('ativa', tela === 'painel');
+      document.getElementById('btnTelaCliente').classList.toggle('active', tela === 'cliente');
+      document.getElementById('btnTelaPainel').classList.toggle('active', tela === 'painel');
+      if (tela === 'painel') atualizarEstadoPainel();
+    }
+
+    function mostrarAlerta(id, texto, tipo = 'ok') {
+      const el = document.getElementById(id);
+      el.className = `alerta ${tipo === 'ok' ? 'alerta-ok' : 'alerta-erro'}`;
+      el.textContent = texto;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4500);
+    }
+
+    function badgeClassificacao(classificacao) {
+      if (classificacao === 'Peso normal') return `<span class="badge badge-normal">${classificacao}</span>`;
+      if (classificacao === 'Abaixo do peso' || classificacao === 'Sobrepeso') return `<span class="badge badge-alerta">${classificacao}</span>`;
+      return `<span class="badge badge-alto">${classificacao}</span>`;
+    }
+
+    function formatarDiferenca(dif) {
+      if (dif === 0) return 'Início';
+      const sinal = dif > 0 ? '+' : '';
+      const cor = dif < 0 ? 'var(--verde)' : 'var(--vermelho)';
+      return `<strong style="color:${cor}">${sinal}${dif.toFixed(2)} kg</strong>`;
+    }
+
+    // --- TELA 1: CLIENTE ---
+    async function calcularRapido() {
+      const peso = document.getElementById('rapidoPeso').value;
+      const altura = document.getElementById('rapidoAltura').value;
+      const res = await fetch('/api/calcular-rapido', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ peso_kg: peso, altura_m: altura })
+      });
+      const dados = await res.json();
+      const box = document.getElementById('boxResultadoRapido');
+      box.style.display = 'block';
+      if (!res.ok) {
+        box.innerHTML = `<strong style="color:var(--vermelho)">Erro:</strong> ${dados.erro}`;
+        return;
+      }
+      box.innerHTML = `
+        <strong>Resultado IMC:</strong> ${dados.imc} kg/m² — ${badgeClassificacao(dados.classificacao)}
+        <p style="font-size:0.85rem; color:#475569; margin-top:6px;">Para registrar esse resultado no seu acompanhamento semanal, acesse a aba <strong>Registrar Acompanhamento</strong>.</p>
+      `;
+    }
+
+    async function consultarResultadosCliente() {
+      const termo = document.getElementById('inputBuscaCliente').value.trim();
+      if (!termo) return mostrarAlerta('alertaConsulta', 'Digite um código de cliente ou e-mail.', 'erro');
+
+      const res = await fetch(`/api/resultados/${encodeURIComponent(termo)}`);
+      const dados = await res.json();
+      if (!res.ok) {
+        document.getElementById('areaResultadosCliente').style.display = 'none';
+        return mostrarAlerta('alertaConsulta', dados.erro, 'erro');
+      }
+
+      document.getElementById('areaResultadosCliente').style.display = 'block';
+      document.getElementById('tituloClienteConsultado').textContent =
+        `Evolução de ${dados.cliente.nome} (${dados.cliente.codigo_cliente})`;
+
+      const hist = dados.historico;
+      const resumo = document.getElementById('resumoCardsCliente');
+      if (hist.length > 0) {
+        const primeiro = hist[0];
+        const ultimo = hist[hist.length - 1];
+        const variacaoTotal = (ultimo.peso_kg - primeiro.peso_kg).toFixed(2);
+        resumo.innerHTML = `
+          <div class="mini-card"><span>Semanas Registradas</span><strong>${dados.total_semanas}</strong></div>
+          <div class="mini-card"><span>Peso Atual</span><strong>${ultimo.peso_kg} kg</strong></div>
+          <div class="mini-card"><span>IMC Atual</span><strong>${ultimo.imc}</strong></div>
+          <div class="mini-card"><span>Variação Total</span><strong>${variacaoTotal > 0 ? '+' : ''}${variacaoTotal} kg</strong></div>
+        `;
+      } else {
+        resumo.innerHTML = '';
+      }
+
+      const tbody = document.getElementById('tabelaClienteBody');
+      tbody.innerHTML = hist.map(item => `
+        <tr>
+          <td><strong>${item.semana}</strong></td>
+          <td>${item.peso_kg} kg</td>
+          <td>${formatarDiferenca(item.diferenca_peso)}</td>
+          <td>${item.altura_m} m</td>
+          <td><strong>${item.imc}</strong></td>
+          <td>${badgeClassificacao(item.classificacao)}</td>
+          <td>${item.observacao || '-'}</td>
+          <td>${item.data_registro}</td>
+        </tr>
+      `).join('');
+    }
+
+    // --- TELA 2: AUTENTICAÇÃO E CRUD ---
+    function mudarAbaAuth(aba) {
+      document.getElementById('formLogin').style.display = aba === 'login' ? 'block' : 'none';
+      document.getElementById('formCadastro').style.display = aba === 'cadastro' ? 'block' : 'none';
+      document.getElementById('tabLogin').classList.toggle('ativo', aba === 'login');
+      document.getElementById('tabCadastro').classList.toggle('ativo', aba === 'cadastro');
+    }
+
+    async function fazerLogin() {
+      const email = document.getElementById('loginEmail').value;
+      const senha = document.getElementById('loginSenha').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, senha })
+      });
+      const dados = await res.json();
+      if (!res.ok) return mostrarAlerta('alertaPainel', dados.erro, 'erro');
+
+      tokenAtual = dados.token;
+      usuarioAtual = dados.usuario;
+      localStorage.setItem('imc_token', tokenAtual);
+      localStorage.setItem('imc_usuario', JSON.stringify(usuarioAtual));
+      atualizarEstadoPainel();
+    }
+
+    async function fazerCadastro() {
+      const nome = document.getElementById('cadNome').value;
+      const email = document.getElementById('cadEmail').value;
+      const senha = document.getElementById('cadSenha').value;
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, email, senha })
+      });
+      const dados = await res.json();
+      if (!res.ok) return mostrarAlerta('alertaPainel', dados.erro, 'erro');
+
+      mostrarAlerta('alertaPainel', `Conta criada! Seu código de cliente é ${dados.usuario.codigo_cliente}. Faça login agora.`, 'ok');
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginSenha').value = senha;
+      mudarAbaAuth('login');
+    }
+
+    function sair() {
+      tokenAtual = '';
+      usuarioAtual = null;
+      localStorage.removeItem('imc_token');
+      localStorage.removeItem('imc_usuario');
+      atualizarEstadoPainel();
+    }
+
+    function atualizarEstadoPainel() {
+      const logado = Boolean(tokenAtual && usuarioAtual);
+      document.getElementById('boxAutenticacao').style.display = logado ? 'none' : 'block';
+      document.getElementById('boxLogado').style.display = logado ? 'block' : 'none';
+      if (logado) {
+        document.getElementById('boasVindasUsuario').textContent = `Olá, ${usuarioAtual.nome}!`;
+        document.getElementById('codigoUsuarioBadge').textContent = usuarioAtual.codigo_cliente;
+        carregarMeusAcompanhamentos();
+      }
+    }
+
+    async function carregarMeusAcompanhamentos() {
+      const res = await fetch('/api/acompanhamentos', {
+        headers: { 'Authorization': `Bearer ${tokenAtual}` }
+      });
+      if (res.status === 401) return sair();
+      const dados = await res.json();
+      const tbody = document.getElementById('tabelaCrudBody');
+      tbody.innerHTML = dados.historico.map(item => `
+        <tr>
+          <td><strong>${item.semana}</strong></td>
+          <td>${item.peso_kg} kg</td>
+          <td>${formatarDiferenca(item.diferenca_peso)}</td>
+          <td><strong>${item.imc}</strong></td>
+          <td>${badgeClassificacao(item.classificacao)}</td>
+          <td>${item.observacao || '-'}</td>
+          <td>
+            <button class="btn btn-editar" onclick='prepararEdicao(${JSON.stringify(item)})'>Editar</button>
+            <button class="btn btn-excluir" onclick="excluirRegistro(${item.id})">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function prepararEdicao(item) {
+      document.getElementById('editId').value = item.id;
+      document.getElementById('crudSemana').value = item.semana;
+      document.getElementById('crudPeso').value = item.peso_kg;
+      document.getElementById('crudAltura').value = item.altura_m;
+      document.getElementById('crudObs').value = item.observacao || '';
+      document.getElementById('tituloFormCrud').textContent = `✏️ Editando ${item.semana}`;
+      document.getElementById('btnCancelarEdicao').style.display = 'inline-block';
+    }
+
+    function limparFormCrud() {
+      document.getElementById('editId').value = '';
+      document.getElementById('crudSemana').value = '';
+      document.getElementById('crudPeso').value = '';
+      document.getElementById('crudAltura').value = '';
+      document.getElementById('crudObs').value = '';
+      document.getElementById('tituloFormCrud').textContent = '➕ Registrar Novo Acompanhamento Semanal';
+      document.getElementById('btnCancelarEdicao').style.display = 'none';
+    }
+
+    async function salvarAcompanhamento() {
+      const id = document.getElementById('editId').value;
+      const payload = {
+        semana: document.getElementById('crudSemana').value,
+        peso_kg: document.getElementById('crudPeso').value,
+        altura_m: document.getElementById('crudAltura').value,
+        observacao: document.getElementById('crudObs').value
+      };
+      const url = id ? `/api/acompanhamentos/${id}` : '/api/acompanhamentos';
+      const metodo = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method: metodo,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenAtual}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const dados = await res.json();
+      if (!res.ok) return mostrarAlerta('alertaPainel', dados.erro, 'erro');
+
+      mostrarAlerta('alertaPainel', dados.mensagem, 'ok');
+      limparFormCrud();
+      carregarMeusAcompanhamentos();
+    }
+
+    async function excluirRegistro(id) {
+      if (!confirm('Deseja realmente excluir este registro semanal?')) return;
+      const res = await fetch(`/api/acompanhamentos/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokenAtual}` }
+      });
+      const dados = await res.json();
+      if (!res.ok) return mostrarAlerta('alertaPainel', dados.erro, 'erro');
+      mostrarAlerta('alertaPainel', dados.mensagem, 'ok');
+      carregarMeusAcompanhamentos();
+    }
+  </script>
+</body>
+</html>
